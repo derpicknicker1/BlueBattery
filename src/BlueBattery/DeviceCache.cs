@@ -9,9 +9,13 @@ namespace BlueBattery;
 /// </summary>
 internal sealed class DeviceCache
 {
-    private sealed record Entry(string Name, int Level, DateTime LastSeen);
+    private sealed record Entry(string Name, int Level, DateTime LastSeen, DeviceKind Kind = DeviceKind.Unknown);
 
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+    };
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BlueBattery", "devices.json");
@@ -52,7 +56,7 @@ internal sealed class DeviceCache
         {
             if (d.IsConnected)
             {
-                _entries[d.ContainerId] = new Entry(d.Name, d.Level, now);
+                _entries[d.ContainerId] = new Entry(d.Name, d.Level, now, d.Kind);
                 changed = true;
                 result.Add(d with { LastSeen = now });
             }
@@ -61,9 +65,9 @@ internal sealed class DeviceCache
                 // Windows kennt das Gerät noch, aber es ist getrennt (typisch bei Bluetooth LE).
                 _entries.TryGetValue(d.ContainerId, out var entry);
                 var lastSeen = entry?.LastSeen;
-                if (entry is null || entry.Level != d.Level || entry.Name != d.Name)
+                if (entry is null || entry.Level != d.Level || entry.Name != d.Name || entry.Kind != d.Kind)
                 {
-                    _entries[d.ContainerId] = new Entry(d.Name, d.Level, lastSeen ?? now);
+                    _entries[d.ContainerId] = new Entry(d.Name, d.Level, lastSeen ?? now, d.Kind);
                     changed = true;
                 }
                 result.Add(d with { LastSeen = lastSeen });
@@ -74,7 +78,7 @@ internal sealed class DeviceCache
         foreach (var (id, entry) in _entries)
         {
             if (!reported.Contains(id))
-                result.Add(new DeviceBattery(id, entry.Name, entry.Level, IsConnected: false, entry.LastSeen));
+                result.Add(new DeviceBattery(id, entry.Name, entry.Level, IsConnected: false, entry.LastSeen, entry.Kind));
         }
 
         if (changed)
@@ -85,6 +89,13 @@ internal sealed class DeviceCache
             .ThenBy(d => d.Level)
             .ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+    }
+
+    /// <summary>Vergisst ein einzelnes Gerät.</summary>
+    public void Forget(Guid containerId)
+    {
+        if (_entries.Remove(containerId))
+            TrySave();
     }
 
     /// <summary>Vergisst alle Geräte, die gerade nicht verbunden sind.</summary>

@@ -11,6 +11,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly ToolStripMenuItem _forgetItem;
     private readonly Dictionary<Guid, DateTime> _lastNotified = [];
     private readonly DeviceCache _cache = DeviceCache.Load();
+    private readonly FlyoutForm _flyout = new();
 
     private AppSettings _settings = AppSettings.Load();
     private IReadOnlyList<DeviceBattery> _devices = [];
@@ -44,11 +45,24 @@ internal sealed class TrayApplicationContext : ApplicationContext
         };
         SetIcon(null);
 
-        // Linksklick öffnet ebenfalls das Menü.
+        // Linksklick öffnet die Übersicht, Rechtsklick das Menü.
         _notifyIcon.MouseClick += (_, e) =>
         {
             if (e.Button == MouseButtons.Left)
-                ShowContextMenu();
+                ToggleFlyout();
+        };
+
+        _flyout.RefreshRequested += () => _ = RefreshAsync();
+        _flyout.SettingsRequested += () =>
+        {
+            _flyout.HideFlyout();
+            ShowSettings();
+        };
+        _flyout.ToggleDisconnectedRequested += ToggleDisconnected;
+        _flyout.ForgetRequested += id =>
+        {
+            _cache.Forget(id);
+            _ = RefreshAsync();
         };
 
         _timer = new System.Windows.Forms.Timer();
@@ -91,6 +105,36 @@ internal sealed class TrayApplicationContext : ApplicationContext
         SetIcon(GetIconLevel());
         _notifyIcon.Text = BuildTooltip();
         RebuildDeviceItems();
+        _flyout.SetData(_devices, _settings);
+    }
+
+    // ---- Übersicht -------------------------------------------------------------
+
+    private void ToggleFlyout()
+    {
+        if (_flyout.Visible)
+        {
+            _flyout.HideFlyout();
+            return;
+        }
+
+        // Ein Klick aufs Tray-Icon nimmt der offenen Übersicht zuerst den Fokus und schließt sie
+        // dadurch; derselbe Klick soll sie dann nicht gleich wieder öffnen.
+        if (DateTime.UtcNow - _flyout.HiddenAt < TimeSpan.FromMilliseconds(300))
+            return;
+
+        _flyout.SetData(_devices, _settings);
+        _flyout.ShowNear(Cursor.Position);
+        _ = RefreshAsync();
+    }
+
+    private void ToggleDisconnected()
+    {
+        _settings.DisconnectedDisplay = _settings.DisconnectedDisplay == DisconnectedDisplay.Hidden
+            ? DisconnectedDisplay.Grayed
+            : DisconnectedDisplay.Hidden;
+        try { _settings.Save(); } catch { /* nicht kritisch */ }
+        UpdateUi();
     }
 
     /// <summary>Der Wert, den das Tray-Icon anzeigt – oder null, wenn es nichts anzuzeigen gibt.</summary>
@@ -295,14 +339,6 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _notifyIcon.Text = text.Length > 127 ? text[..127] : text;
     }
 
-    private void ShowContextMenu()
-    {
-        // Öffnet das Menü wie bei einem Rechtsklick (inkl. korrekter Positionierung und Schließen).
-        var method = typeof(NotifyIcon).GetMethod("ShowContextMenu",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-        method?.Invoke(_notifyIcon, null);
-    }
-
     private void OnAutostartClicked(object? sender, EventArgs e)
     {
         try
@@ -321,6 +357,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     {
         _timer.Stop();
         _settingsForm?.Close();
+        _flyout.Close();
         _notifyIcon.Visible = false;
         base.ExitThreadCore();
     }
@@ -332,6 +369,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _timer.Dispose();
             _notifyIcon.Dispose();
             _menu.Dispose();
+            _flyout.Dispose();
             _currentIcon?.Dispose();
         }
         base.Dispose(disposing);

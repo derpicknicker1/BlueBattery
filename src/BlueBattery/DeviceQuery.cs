@@ -33,6 +33,7 @@ internal static partial class DeviceQuery
     public static readonly DevPropKey IsPresent = new(new Guid("540B947E-8B40-45BC-A8A2-6A0B894CBDA2"), 5);
     public static readonly DevPropKey ContainerId = new(new Guid("8C7ED206-3F8A-4827-B3AB-AE9E1FAEFC6C"), 2);
     public static readonly DevPropKey ContainerIsConnected = new(new Guid("78C34FC8-104A-4ACA-9EA4-524D52996E57"), 55);
+    public static readonly DevPropKey ContainerCategory = new(new Guid("78C34FC8-104A-4ACA-9EA4-524D52996E57"), 90);
     public static readonly DevPropKey BluetoothBattery = new(new Guid("104EA319-6EE2-4701-BD47-8DDBF425BBE5"), 2);
 
     public static unsafe List<DevObject> GetObjects(DevObjectType type, params DevPropKey[] keys)
@@ -76,9 +77,10 @@ internal static partial class DeviceQuery
         if (p.Buffer == null || p.BufferSize == 0)
             return null;
 
-        // Nur einfache Werte; Arrays/Listen (Modifikator-Bits) werden nicht benötigt.
+        // Einfache Werte plus Textlisten; andere Arrays/Listen werden nicht benötigt.
         return p.Type switch
         {
+            0x2012 => ReadStringList((char*)p.Buffer, (int)(p.BufferSize / sizeof(char))), // DEVPROP_TYPE_STRING_LIST
             0x03 => (int)*(byte*)p.Buffer,                       // DEVPROP_TYPE_BYTE
             0x07 => (int)*(uint*)p.Buffer,                       // DEVPROP_TYPE_UINT32
             0x0D => *(Guid*)p.Buffer,                            // DEVPROP_TYPE_GUID
@@ -87,6 +89,10 @@ internal static partial class DeviceQuery
             _ => null,
         };
     }
+
+    /// <summary>Liest eine REG_MULTI_SZ-artige Liste: durch \0 getrennt, mit \0\0 abgeschlossen.</summary>
+    private static unsafe string[] ReadStringList(char* buffer, int length) =>
+        new string(buffer, 0, length).Split('\0', StringSplitOptions.RemoveEmptyEntries);
 
     // ---- Native Strukturen (x64- und x86-tauglich durch sequentielles Layout) ----
 

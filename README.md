@@ -3,7 +3,10 @@
 Kleine Windows-Tray-Anwendung (.NET 10, WinForms), die die Akkustände der gekoppelten Bluetooth-Geräte anzeigt.
 
 - Das Tray-Icon zeigt den **niedrigsten** Ladezustand aller verbundenen Geräte – oder wahlweise den eines bestimmten Geräts.
-- Tooltip und Menü (Rechts- oder Linksklick) listen alle Geräte mit Akkustand auf.
+- Linksklick auf das Tray-Icon öffnet eine Übersicht mit allen Geräten: Gerätesymbol, Akkubalken,
+  Verbindungsstatus; getrennte Geräte lassen sich dort ein-/ausblenden oder aus der Liste entfernen.
+  Die Übersicht folgt dem hellen bzw. dunklen Windows-Design.
+- Rechtsklick öffnet das Menü (Einstellungen, Aktualisieren, Autostart, Beenden).
 - Aktualisierung in einstellbarem Intervall (Standard 60 s) oder über „Jetzt aktualisieren“.
 
 ## Einstellungen
