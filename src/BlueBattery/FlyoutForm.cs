@@ -193,10 +193,16 @@ internal sealed class FlyoutForm : Form
 
     private void DrawHeader(Graphics g)
     {
+        int iconSize = S(20);
+        using (var icon = AppIcon.Load(iconSize))
+        {
+            g.DrawIcon(icon, new Rectangle(S(LPad), (S(LHeader) - iconSize) / 2 + S(2), iconSize, iconSize));
+        }
+
         using (var title = UiFont(14, semibold: true))
         {
             TextRenderer.DrawText(g, "BlueBattery", title,
-                new Rectangle(S(LPad), 0, S(150), S(LHeader)), _theme.Text,
+                new Rectangle(S(LPad) + iconSize + S(8), S(2), S(150), S(LHeader)), _theme.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
 

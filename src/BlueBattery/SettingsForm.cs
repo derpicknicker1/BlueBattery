@@ -52,7 +52,7 @@ internal sealed class SettingsForm : Form
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         Padding = new Padding(12);
-        Icon = TrayIconRenderer.Create(100, _settings);
+        Icon = AppIcon.Load();
 
         var root = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Fill };
         root.Controls.Add(BuildIconGroup(devices));

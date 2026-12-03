@@ -1,3 +1,5 @@
+<img src="assets/icon-256.png" alt="BlueBattery-Icon" width="96" align="right">
+
 # BlueBattery
 
 Kleine Windows-Tray-Anwendung (.NET 10, WinForms), die die Akkustände der gekoppelten Bluetooth-Geräte anzeigt.
@@ -44,4 +46,13 @@ Eigenständige EXE erzeugen:
 
 ```powershell
 dotnet publish src/BlueBattery -c Release -r win-x64 --self-contained false -o publish
+```
+
+## App-Icon
+
+Das Icon (`src/BlueBattery/Assets/BlueBattery.ico`, Vorschau in `assets/icon-256.png`) wird per Code erzeugt.
+Nach Änderungen an `tools/IconGenerator/Program.cs` neu erzeugen:
+
+```powershell
+dotnet run --project tools/IconGenerator
 ```
